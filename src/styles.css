@@ -1040,3 +1040,10 @@ button {
     height: auto;
   }
 }
+
+/* 搜索结果标题里补一句「含 猫和老鼠」：纯字母关键词按拼音展开时会显示 */
+.results-expanded {
+  font-size: 15px;
+  font-weight: normal;
+  color: var(--text-muted);
+}

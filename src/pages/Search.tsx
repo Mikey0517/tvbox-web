@@ -283,16 +283,50 @@ function SearchResultsView({ keyword }: { keyword: string }): JSX.Element {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [site, setSite] = useState('');
+  /** 纯字母关键词按拼音首字母展开出来的中文片名（和 App 的搜索行为一致） */
+  const [expanded, setExpanded] = useState<string[]>([]);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError('');
     setSite('');
-    fetchSearch(keyword)
-      .then((list) => {
+    setExpanded([]);
+
+    const run = async (): Promise<{ list: VodItem[]; names: string[] }> => {
+      const trimmed = keyword.trim();
+      // App 的行为：纯字母/数字就当拼音首字母，MHLS 也去搜「猫和老鼠」
+      const ascii = /^[a-z0-9]{2,}$/i.test(trimmed);
+      const extra = ascii ? await suggestByInitials(trimmed, 2).catch(() => []) : [];
+      const variants = [trimmed, ...extra.filter((name) => name !== trimmed)];
+
+      const lists = await Promise.all(
+        variants.map((word) => fetchSearch(word).catch(() => [] as VodItem[])),
+      );
+      const merged: VodItem[] = [];
+      const seen = new Set<string>();
+      for (const list of lists) {
+        for (const item of list) {
+          const key = item.id || item.name;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          merged.push(item);
+        }
+      }
+      // 名字里带关键词（或命中的中文名）的排前面，其余沉到后面
+      const keys = variants.map((word) => word.toLowerCase()).filter((word) => word !== '');
+      const matches = (name: string) => keys.some((word) => name.toLowerCase().includes(word));
+      return {
+        list: [...merged.filter((item) => matches(item.name)), ...merged.filter((item) => !matches(item.name))],
+        names: extra,
+      };
+    };
+
+    run()
+      .then((result) => {
         if (cancelled) return;
-        setItems(list);
+        setItems(result.list);
+        setExpanded(result.names);
         setLoading(false);
       })
       .catch(() => {
@@ -322,7 +356,12 @@ function SearchResultsView({ keyword }: { keyword: string }): JSX.Element {
   return (
     <div className="page">
       <header className="results-header">
-        <h1 className="results-title">“{keyword}” 的搜索结果</h1>
+        <h1 className="results-title">
+          “{keyword}” 的搜索结果
+          {expanded.length > 0 ? (
+            <span className="results-expanded"> （含 {expanded.join('、')}）</span>
+          ) : null}
+        </h1>
         <Chip label="返回" onClick={() => navigate('#/search')} radius={20} />
       </header>
 
