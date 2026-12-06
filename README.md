@@ -53,3 +53,34 @@ Migkey 的 TVBox 网页版客户端：React 18 + TypeScript + Vite，UI/逻辑�
 - 没有扫码推送、没有 EXO/硬解切换/字幕/音轨/视轨/片头片尾标记（浏览器端只做 hls.js 能做的）
 - 海报图不能带 Referer，强校验图床的封面会退化成首字占位块
 - 加固 spider 源搜不出结果（Android 端的 DEX spider 运行时浏览器没有），只有自建聚合源可用
+
+## Docker 部署（和 tvbox-server 一致的形态）
+
+镜像 = 构建阶段（node 打包）+ 运行阶段（nginx 静态站点），容器挂到外部网络 `edge`，
+公网 https 仍由 edge 反代终结 TLS：
+
+    cp .env.example .env            # 可选：WEB_PORT / WEB_BIND_ADDR
+    docker compose up -d --build
+    docker compose logs -f
+
+容器内 nginx 提供：
+- `/m/` 静态站点（hash 路由，`/m/index.html` 不缓存，`/m/assets/` 长缓存）
+- `/api/` → `http://tvbox-server:8002`（关掉 proxy_buffering，播放分片是流式的）
+
+上线还需要在 **edge 反代**里把 `/m/` 指过来（一次性，写在 tvbox-server 那台的
+`~/work/nginx/conf.d/tvbox.conf`）：
+
+    location = /m { return 302 /m/; }
+
+    location /m/ {
+        resolver 127.0.0.11 valid=10s ipv6=off;
+        set $web_upstream http://tvbox-web:80;
+        proxy_pass $web_upstream;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    docker exec nginx nginx -t && docker exec nginx nginx -s reload
+

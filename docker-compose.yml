@@ -1,0 +1,32 @@
+# 用法：
+#   cp .env.example .env                 # 可选：改端口/绑定地址
+#   docker compose up -d --build         # 构建并启动
+#   docker compose logs -f
+#
+# 部署形态和 tvbox-server 一致：容器挂到外部网络 edge，公网 https 由 edge 反代终结 TLS，
+# edge 里把 /m/ 指到 http://tvbox-web:80（见 tvbox-server 仓库 README 的说明）。
+services:
+  tvbox-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: tvbox-web:1.0.0
+    container_name: tvbox-web
+    restart: unless-stopped
+    ports:
+      # 默认只绑回环：公网流量走 edge 的 https，避免绕过 TLS 直接打容器。
+      - "${WEB_BIND_ADDR:-127.0.0.1}:${WEB_PORT:-8081}:80"
+    environment:
+      TZ: Asia/Shanghai
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/m/index.html || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - edge
+
+networks:
+  edge:
+    external: true
