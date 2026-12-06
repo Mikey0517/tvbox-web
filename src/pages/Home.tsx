@@ -187,6 +187,25 @@ export function Home(): JSX.Element {
         <Clock />
       </header>
 
+      <nav className="cat-bar" aria-label="分类">
+        <Chip
+          label="首页"
+          selected={categoryId === HOME_ID}
+          onClick={() => selectCategory(HOME_ID)}
+          radius={24}
+        />
+        {categories.map((category) => (
+          <Chip
+            key={category.id}
+            label={category.name}
+            selected={categoryId === category.id}
+            onClick={() => selectCategory(category.id)}
+            radius={24}
+            icon={(filterMap[category.id]?.length ?? 0) > 0 ? <FunnelIcon /> : undefined}
+          />
+        ))}
+      </nav>
+
       {/* 工具栏：和 App 首页那一排对应（直播/推送/设置在网页版没有，先不画） */}
       <div className="action-bar" role="toolbar" aria-label="快捷入口">
         <button type="button" className="action-tile" onClick={() => navigate('#/search')}>
@@ -212,24 +231,6 @@ export function Home(): JSX.Element {
         </button>
       </div>
 
-      <nav className="cat-bar" aria-label="分类">
-        <Chip
-          label="首页"
-          selected={categoryId === HOME_ID}
-          onClick={() => selectCategory(HOME_ID)}
-          radius={24}
-        />
-        {categories.map((category) => (
-          <Chip
-            key={category.id}
-            label={category.name}
-            selected={categoryId === category.id}
-            onClick={() => selectCategory(category.id)}
-            radius={24}
-            icon={(filterMap[category.id]?.length ?? 0) > 0 ? <FunnelIcon /> : undefined}
-          />
-        ))}
-      </nav>
 
       {categoryId !== HOME_ID && filterRows.length > 0 ? (
         <div className="filter-rows">
