@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useRoute } from './router';
 import { Detail } from './pages/Detail';
+import { Library } from './pages/Library';
 import { Home } from './pages/Home';
 import { Player } from './pages/Player';
 import { Search } from './pages/Search';
@@ -20,6 +21,8 @@ export function App(): JSX.Element {
       {route.name === 'home' ? <Home /> : null}
       {route.name === 'search' ? <Search keyword={route.q} /> : null}
       {route.name === 'detail' ? <Detail id={route.id} /> : null}
+      {route.name === 'favorites' ? <Library kind="favorites" /> : null}
+      {route.name === 'history' ? <Library kind="history" /> : null}
       {route.name === 'play' ? (
         <Player id={route.id} line={route.line} ep={route.ep} />
       ) : null}

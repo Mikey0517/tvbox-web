@@ -187,6 +187,31 @@ export function Home(): JSX.Element {
         <Clock />
       </header>
 
+      {/* 工具栏：和 App 首页那一排对应（直播/推送/设置在网页版没有，先不画） */}
+      <div className="action-bar" role="toolbar" aria-label="快捷入口">
+        <button type="button" className="action-tile" onClick={() => navigate('#/search')}>
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.6-3.6" />
+          </svg>
+          <span>搜索</span>
+        </button>
+        <button type="button" className="action-tile" onClick={() => navigate('#/favorites')}>
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 3.5 14.6 9l6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.8l6-.8z" />
+          </svg>
+          <span>收藏</span>
+        </button>
+        <button type="button" className="action-tile" onClick={() => navigate('#/history')}>
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1" />
+            <path d="M3.5 4.5v4h4" />
+            <path d="M12 8v4.5l3 1.8" />
+          </svg>
+          <span>历史</span>
+        </button>
+      </div>
+
       <nav className="cat-bar" aria-label="分类">
         <Chip
           label="首页"

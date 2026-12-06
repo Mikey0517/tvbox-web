@@ -1047,3 +1047,39 @@ button {
   font-weight: normal;
   color: var(--text-muted);
 }
+
+/* 首页工具栏：和 App 那一排按钮同形（52px 高、图标 + 文字） */
+.action-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 4px 0 10px;
+}
+
+.action-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 52px;
+  border: none;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.action-tile:hover {
+  background: var(--surface-selected);
+  color: var(--text-primary);
+}
+
+.action-tile:focus-visible {
+  outline: none;
+  background: var(--surface-focused);
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 2px #fff;
+}
+

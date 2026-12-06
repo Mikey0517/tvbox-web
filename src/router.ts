@@ -5,7 +5,9 @@ export type Route =
   | { name: 'home' }
   | { name: 'search'; q: string }
   | { name: 'detail'; id: string }
-  | { name: 'play'; id: string; line: number; ep: number };
+  | { name: 'play'; id: string; line: number; ep: number }
+  | { name: 'favorites' }
+  | { name: 'history' };
 
 function parseQuery(search: string): URLSearchParams {
   return new URLSearchParams(search);
@@ -18,6 +20,8 @@ export function parseHash(hash: string): Route {
   const query = parseQuery(queryPart ?? '');
   if (path === '/' || path === '') return { name: 'home' };
   if (path === '/search') return { name: 'search', q: query.get('q') ?? '' };
+  if (path === '/favorites') return { name: 'favorites' };
+  if (path === '/history') return { name: 'history' };
   if (path.startsWith('/detail/')) {
     return { name: 'detail', id: decodeURIComponent(path.slice('/detail/'.length)) };
   }
@@ -44,6 +48,10 @@ export function hashOf(route: Route): string {
       return '#/detail/' + encodeURIComponent(route.id);
     case 'play':
       return '#/play/' + encodeURIComponent(route.id) + '?line=' + route.line + '&ep=' + route.ep;
+    case 'favorites':
+      return '#/favorites';
+    case 'history':
+      return '#/history';
     default:
       return '#/';
   }
