@@ -39,6 +39,8 @@ export function Player({ id, line, ep }: { id: string; line: number; ep: number 
   const [duration, setDuration] = useState(0);
   const [paused, setPaused] = useState(false);
   const [buffering, setBuffering] = useState(true);
+  /** 缓冲超过 8 秒就给一句「换线路」的提示，别让用户干等 */
+  const [bufferingSlow, setBufferingSlow] = useState(false);
   const [seekHint, setSeekHint] = useState<number | null>(null);
   const [scrub, setScrub] = useState<number | null>(null);
   const [speed, setSpeed] = useState(1);
@@ -132,9 +134,9 @@ export function Player({ id, line, ep }: { id: string; line: number; ep: number 
       setDuration(Number.isFinite(video.duration) ? video.duration : 0);
       video.playbackRate = latest.current.speed;
       void video.play().catch(() => {
+        // 有声音的自动播放被浏览器拦了：先静音重试，还不行才让用户点一下
         video.muted = true;
         void video.play().catch(() => setNeedGesture(true));
-        setNeedGesture(true);
       });
     };
     const onTimeUpdate = () => setPosition(video.currentTime);
@@ -183,6 +185,16 @@ export function Player({ id, line, ep }: { id: string; line: number; ep: number 
       at: Date.now(),
     });
   }, [detail, lineIndex, episodeIndex]);
+
+  // 缓冲超过 8 秒还没出画面：给一句换线路的提示
+  useEffect(() => {
+    if (!buffering) {
+      setBufferingSlow(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setBufferingSlow(true), 8000);
+    return () => window.clearTimeout(timer);
+  }, [buffering]);
 
   // 菜单 5 秒无操作自动收起
   useEffect(() => {
@@ -293,15 +305,17 @@ export function Player({ id, line, ep }: { id: string; line: number; ep: number 
   }, [bump, handleBack, seekTo, togglePlay]);
 
   const onSurfaceClick = () => {
-    setMenuVisible(true);
     bump();
+    // 点画面 = 播放/暂停（和 App 的 OK 键一致）；菜单用 M / 右键 / 底部进度条唤出
     if (needGesture) {
       const video = videoRef.current;
       if (video) {
         video.muted = false;
         void video.play().then(() => setNeedGesture(false)).catch(() => undefined);
+        return;
       }
     }
+    togglePlay();
   };
 
   const ratioOf = (clientX: number): number => {
@@ -355,7 +369,15 @@ export function Player({ id, line, ep }: { id: string; line: number; ep: number 
   }
 
   return (
-    <div className="player" onClick={onSurfaceClick}>
+    <div
+      className="player"
+      onClick={onSurfaceClick}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        setMenuVisible((visible) => !visible);
+        bump();
+      }}
+    >
       <video
         ref={videoRef}
         className="player-video"
@@ -363,13 +385,24 @@ export function Player({ id, line, ep }: { id: string; line: number; ep: number 
         onPlay={() => setPaused(false)}
         onPause={() => setPaused(true)}
         onWaiting={() => setBuffering(true)}
+        onStalled={() => setBuffering(true)}
         onPlaying={() => setBuffering(false)}
         onCanPlay={() => setBuffering(false)}
+        onLoadedData={() => setBuffering(false)}
+        onError={() => {
+          setBuffering(false);
+          setPlayError(UNAVAILABLE);
+        }}
         onClick={onSurfaceClick}
       />
 
       {needGesture && !paused ? <p className="player-tip">点击画面开始播放</p> : null}
-      {buffering && !playError ? <p className="player-buffering">缓冲中…</p> : null}
+      {buffering && !playError ? (
+        <div className="player-buffering">
+          <p>缓冲中…</p>
+          {bufferingSlow ? <p className="player-buffering-hint">有点慢？按 M 换一条线路试试</p> : null}
+        </div>
+      ) : null}
       {paused && !playError && !buffering ? (
         <button
           type="button"
@@ -418,6 +451,7 @@ export function Player({ id, line, ep }: { id: string; line: number; ep: number 
                 disabled={episodeIndex >= episodes.length - 1}
                 radius={6}
               />
+              <Chip label={paused ? '继续' : '暂停'} onClick={() => { togglePlay(); bump(); }} radius={6} />
               <Chip label="选集" onClick={() => setShowEpisodes(true)} radius={6} />
               <Chip label={'倍速 ' + speed + 'x'} onClick={cycleSpeed} radius={6} />
               <Chip
